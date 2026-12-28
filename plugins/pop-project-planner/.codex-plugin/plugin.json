@@ -35,8 +35,6 @@
       "POP: help me plan a new project",
       "Turn this idea into a build guide and KPIs",
       "Scope this request from my boss"
-    ],
-    "composerIcon": "./.claude-plugin/icon.png",
-    "logo": "./.claude-plugin/icon.png"
+    ]
   }
 }
