@@ -36,7 +36,7 @@
       "Turn this idea into a build guide and KPIs",
       "Scope this request from my boss"
     ],
-    "composerIcon": "./assets/icon.png",
-    "logo": "./assets/icon.png"
+    "composerIcon": "./.claude-plugin/icon.png",
+    "logo": "./.claude-plugin/icon.png"
   }
 }

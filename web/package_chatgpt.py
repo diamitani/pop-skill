@@ -8,6 +8,9 @@ shutil.copytree(src, out, ignore=shutil.ignore_patterns('.claude-plugin'))
 p = out / '.codex-plugin/plugin.json'
 m = json.loads(p.read_text())
 m['mcpServers'] = './.mcp.json'
+(out / 'assets').mkdir(exist_ok=True)
+shutil.copy(src / '.claude-plugin/icon.png', out / 'assets/icon.png')
+m['interface']['composerIcon'] = m['interface']['logo'] = './assets/icon.png'
 case = lambda d, pr, tool, exp: {'description': d, 'prompt': pr, 'tools_triggered': tool, 'expected_behavior': exp}
 m['extensions'] = {'com.openai': {
   'review': {'test_cases': {'positive': [

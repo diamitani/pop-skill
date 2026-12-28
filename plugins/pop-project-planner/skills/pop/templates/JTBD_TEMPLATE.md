@@ -56,11 +56,24 @@ Each step is tagged with NPAO classification for orchestration:
 - **[P]** Prioritize — Ordering, ranking, decision-making
 - **[O]** Orchestrate — Coordination, execution, delivery
 
-| # | Step | Description | NPAO | Current Tool/Method | Pain Point | Desired Outcome |
-|---|------|-------------|------|---------------------|------------|-----------------|
-| 1 | [Step name] | [What user does] | [N/A/P/O] | [Current method] | [What's hard] | [What success looks like] |
-| 2 | [Step name] | [What user does] | [N/A/P/O] | [Current method] | [What's hard] | [What success looks like] |
-| 3 | [Step name] | [What user does] | [N/A/P/O] | [Current method] | [What's hard] | [What success looks like] |
+1. **[Step name]**
+   - Description: [What user does]
+   - NPAO: [N/A/P/O]
+   - Current Tool/Method: [Current method]
+   - Pain Point: [What's hard]
+   - Desired Outcome: [What success looks like]
+2. **[Step name]**
+   - Description: [What user does]
+   - NPAO: [N/A/P/O]
+   - Current Tool/Method: [Current method]
+   - Pain Point: [What's hard]
+   - Desired Outcome: [What success looks like]
+3. **[Step name]**
+   - Description: [What user does]
+   - NPAO: [N/A/P/O]
+   - Current Tool/Method: [Current method]
+   - Pain Point: [What's hard]
+   - Desired Outcome: [What success looks like]
 
 **Critical Path Steps:** [Which steps are must-haves vs. nice-to-haves]
 
@@ -102,33 +115,16 @@ Each step is tagged with NPAO classification for orchestration:
 
 ## 5. Functional Job Map
 
-```
-Main Job: [Job Name]
+**Main Job:** [Job Name]
 
-Phase 1: Define → [Steps 1-2]
-  └─ Output: [Deliverable A]
-
-Phase 2: Locate → [Steps 3-4]
-  └─ Output: [Deliverable B]
-
-Phase 3: Prepare → [Steps 5-6]
-  └─ Output: [Deliverable C]
-
-Phase 4: Confirm → [Steps 7-8]
-  └─ Output: [Deliverable D]
-
-Phase 5: Execute → [Steps 9-10]
-  └─ Output: [Deliverable E]
-
-Phase 6: Monitor → [Steps 11-12]
-  └─ Output: [Deliverable F]
-
-Phase 7: Modify → [Steps 13-14]
-  └─ Output: [Deliverable G]
-
-Phase 8: Conclude → [Steps 15-16]
-  └─ Output: [Deliverable H]
-```
+1. **Define:** covers steps 1-2 and produces Deliverable A.
+2. **Locate:** covers steps 3-4 and produces Deliverable B.
+3. **Prepare:** covers steps 5-6 and produces Deliverable C.
+4. **Confirm:** covers steps 7-8 and produces Deliverable D.
+5. **Execute:** covers steps 9-10 and produces Deliverable E.
+6. **Monitor:** covers steps 11-12 and produces Deliverable F.
+7. **Modify:** covers steps 13-14 and produces Deliverable G.
+8. **Conclude:** covers steps 15-16 and produces Deliverable H.
 
 ---
 
@@ -136,25 +132,38 @@ Phase 8: Conclude → [Steps 15-16]
 
 ### High-Importance, Low-Satisfaction Needs (Priority Opportunities)
 
-| Need | Importance (1-5) | Current Satisfaction (1-5) | Opportunity Score | Solution |
-|------|------------------|----------------------------|-------------------|----------|
-| [Need 1] | [Score] | [Score] | [Importance - Satisfaction] | [How this project addresses it] |
-| [Need 2] | [Score] | [Score] | [Opportunity Score] | [Solution] |
+- **[Need 1]**
+   - Importance (1-5): [Score]
+   - Current Satisfaction (1-5): [Score]
+   - Opportunity Score: [Importance - Satisfaction]
+   - Solution: [How this project addresses it]
+- **[Need 2]**
+   - Importance (1-5): [Score]
+   - Current Satisfaction (1-5): [Score]
+   - Opportunity Score: [Opportunity Score]
+   - Solution: [Solution]
 
 ### Overserved Needs (Potential Cost Savings)
 
-| Need | Importance (1-5) | Current Satisfaction (1-5) | Note |
-|------|------------------|----------------------------|------|
-| [Need] | [Low score] | [High score] | [We're over-solving this] |
+- **[Need]**
+   - Importance (1-5): [Low score]
+   - Current Satisfaction (1-5): [High score]
+   - Note: [We're over-solving this]
 
 ---
 
 ## 7. Job Performers (Roles)
 
-| Role | Primary Jobs | Secondary Jobs | Tools Used | Pain Points |
-|------|--------------|----------------|------------|-------------|
-| [Role 1] | [Jobs 1, 2] | [Job 3] | [Tools] | [Pain points] |
-| [Role 2] | [Jobs 4, 5] | [Job 6] | [Tools] | [Pain points] |
+- **[Role 1]**
+   - Primary Jobs: [Jobs 1, 2]
+   - Secondary Jobs: [Job 3]
+   - Tools Used: [Tools]
+   - Pain Points: [Pain points]
+- **[Role 2]**
+   - Primary Jobs: [Jobs 4, 5]
+   - Secondary Jobs: [Job 6]
+   - Tools Used: [Tools]
+   - Pain Points: [Pain points]
 
 ---
 
@@ -162,27 +171,49 @@ Phase 8: Conclude → [Steps 15-16]
 
 ### Job Execution Metrics
 
-| Job | Current State | Target State | Metric | Measurement Method |
-|-----|---------------|--------------|--------|-------------------|
-| [Job 1] | [Current performance] | [Target] | [Metric name] | [How measured] |
-| [Job 2] | [Current performance] | [Target] | [Metric name] | [How measured] |
+- **[Job 1]**
+   - Current State: [Current performance]
+   - Target State: [Target]
+   - Metric: [Metric name]
+   - Measurement Method: [How measured]
+- **[Job 2]**
+   - Current State: [Current performance]
+   - Target State: [Target]
+   - Metric: [Metric name]
+   - Measurement Method: [How measured]
 
 ### Step-Level Metrics
 
-| Step | Current Time | Target Time | Current Error Rate | Target Error Rate |
-|------|--------------|-------------|--------------------|-------------------|
-| [Step 1] | [Time] | [Time] | [%] | [%] |
-| [Step 2] | [Time] | [Time] | [%] | [%] |
+- **[Step 1]**
+   - Current Time: [Time]
+   - Target Time: [Time]
+   - Current Error Rate: [%]
+   - Target Error Rate: [%]
+- **[Step 2]**
+   - Current Time: [Time]
+   - Target Time: [Time]
+   - Current Error Rate: [%]
+   - Target Error Rate: [%]
 
 ---
 
 ## 9. Competitive Analysis (How Others Help Get Jobs Done)
 
-| Competitor/Alternative | Jobs Addressed | Strengths | Weaknesses | Our Advantage |
-|------------------------|----------------|-----------|------------|---------------|
-| [Competitor 1] | [Jobs 1, 2] | [Strengths] | [Weaknesses] | [How we're better] |
-| [Competitor 2] | [Jobs 3, 4] | [Strengths] | [Weaknesses] | [How we're better] |
-| [Current manual method] | [All jobs] | [None/Free] | [Slow, error-prone] | [Automation] |
+- **[Competitor 1]**
+   - Jobs Addressed: [Jobs 1, 2]
+   - Strengths: [Strengths]
+   - Weaknesses: [Weaknesses]
+   - Our Advantage: [How we're better]
+- **[Competitor 2]**
+   - Jobs Addressed: [Jobs 3, 4]
+   - Strengths: [Strengths]
+   - Weaknesses: [Weaknesses]
+   - Our Advantage: [How we're better]
+- **[Current manual method]**
+   - Jobs Addressed: [All jobs]
+   - Strengths: [None/Free]
+   - Weaknesses: [Slow, error-prone]
+   - Our Advantage: [Automation]
 
 ---
 

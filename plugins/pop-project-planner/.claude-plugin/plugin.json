@@ -16,5 +16,6 @@
     "kpi",
     "roadmap"
   ],
-  "displayName": "POP Project Planner"
+  "displayName": "POP Project Planner",
+  "icon": ".claude-plugin/icon.png"
 }
