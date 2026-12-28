@@ -82,8 +82,16 @@ async function diagrams(root) {
     document.querySelectorAll('body > [id^="dm"]').forEach((n) => n.remove());
   }
 }
-const download = (name, data, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const download = (name, data, type) => { const a = el('a'); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
 const slug = () => (p.ask.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || 'project');
+async function save_as(type, docs, name, button) {
+  const label = button.textContent; button.disabled = true; button.textContent = 'Preparing…'; $('err').textContent = '';
+  try {
+    const make = await import('./export.js');
+    download(`${name}.${type}`, await (type === 'pdf' ? make.pdfBlob(docs) : make.docxBlob(docs)));
+  } catch (e) { $('err').textContent = `Could not make the ${type === 'pdf' ? 'PDF' : 'Word file'}: ${e.message}`; }
+  finally { button.disabled = false; button.textContent = label; }
+}
 const scroll = (n) => n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
 function bubble(role, text, names = []) {
@@ -105,7 +113,9 @@ function card(k, open) {
   });
   btn('Rewrite', () => !busy && write([k]));
   btn('Copy', async (e) => { await navigator.clipboard.writeText(p.docs[k]); e.target.textContent = 'Copied'; });
-  btn('Download', () => download(`${slug()}-${k}.md`, p.docs[k], 'text/markdown'));
+  btn('Word', (e) => !busy && save_as('docx', [[DOCS[k], p.docs[k]]], `${slug()}-${k}`, e.target));
+  btn('PDF', (e) => !busy && save_as('pdf', [[DOCS[k], p.docs[k]]], `${slug()}-${k}`, e.target));
+  btn('Markdown', () => download(`${slug()}-${k}.md`, p.docs[k], 'text/markdown'));
   box.append(body, editor, row); box.paint = paint;
   return box;
 }
@@ -114,7 +124,7 @@ function state() {
   const talking = p.chat.length > 0 || Object.keys(p.docs).length > 0;
   document.body.classList.toggle('talking', talking);
   $('actions').classList.toggle('hidden', !talking);
-  $('zip').classList.toggle('hidden', !Object.keys(p.docs).length);
+  for (const id of ['zip', 'allword', 'allpdf']) $(id).classList.toggle('hidden', !Object.keys(p.docs).length);
   $('stop').classList.toggle('hidden', !(busy && ctrl));
   $('write').disabled = $('send').disabled = busy;
   $('write').classList.toggle('alt', !p.ready);
@@ -223,6 +233,8 @@ $('zip').onclick = () => {
   const files = Object.fromEntries(Object.entries(p.docs).map(([k, v]) => [`${DOCS[k].replaceAll(' ', '-')}.md`, strToU8(v)]));
   download(`pop-${slug()}.zip`, zipSync(files), 'application/zip');
 };
+
+for (const [id, type] of [['allword', 'docx'], ['allpdf', 'pdf']]) $(id).onclick = (e) => !busy && save_as(type, Object.keys(DOCS).filter((k) => p.docs[k]).map((k) => [DOCS[k], p.docs[k]]), `pop-${slug()}`, e.target);
 
 // ---- projects and settings ----
 function list() {
