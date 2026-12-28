@@ -22,16 +22,17 @@ function save() {
 }
 
 // ---- model calls (free hosted model, or the visitor's own OpenRouter key) ----
-async function stream(body, onText, signal) {
+async function stream(body, onText, signal, retry = 0) {
   const own = store.get('pop.own', null);
+  const url = own?.provider === 'gemini' ? 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' : 'https://openrouter.ai/api/v1/chat/completions';
   const post = (b) => fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b), signal });
   let res;
   if (own?.key) {
     const m = await (await post({ ...body, messagesOnly: true })).json();
     if (m.error) throw new Error(m.error);
-    res = await fetch('https://openrouter.ai/api/v1/chat/completions', { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${own.key}` }, body: JSON.stringify({ model: own.model, messages: m.messages, stream: true, max_tokens: 5000 }) });
+    res = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', authorization: `Bearer ${own.key}` }, body: JSON.stringify({ model: own.model, messages: m.messages, stream: true, max_tokens: 5000 }) }).catch(() => { throw new Error('Could not reach your provider. Check your connection and key.'); });
   } else res = await post(body);
-  if (!res.ok) { const e = await res.json().catch(() => ({})); throw new Error(e.error?.message || e.error || `Request failed (${res.status})`); }
+  if (!res.ok) { let e = await res.json().catch(() => ({})); e = Array.isArray(e) ? e[0] || {} : e; const why = e.error?.message || e.error || `Request failed (${res.status})`; if (own?.key) throw new Error(`Your provider said: ${why}`); if (res.status === 429 || res.status === 503) $('settings').showModal(); throw new Error(why); }
   const reader = res.body.getReader(), dec = new TextDecoder();
   let buf = '', text = '', finish = '';
   for (;;) {
@@ -51,12 +52,24 @@ async function stream(body, onText, signal) {
       } catch { /* partial keep-alive line */ }
     }
   }
-  if (!text.trim()) throw new Error('The model returned nothing. Try again.');
+  if (!text.trim()) { if (retry < 2) return stream(body, onText, signal, retry + 1); throw new Error('The model returned nothing. Try again.'); }
   if (finish === 'length') { text += '\n\n_This document hit the length limit. Press "Rewrite this one" or use your own key for longer output._'; onText(text); }
   return text;
 }
 
 const html = (md) => DOMPurify.sanitize(marked.parse(md), { FORBID_TAGS: ['img', 'style', 'form'] });
+const clean = (s) => s.replace(/\[(DRAFT|READY)[^\]\n]*\]?/g, '').trim();
+const CORE = ['intent', 'master', 'jtbd', 'kpi', 'diagram', 'build', 'handoff'];
+// Which files this reply asks for, with a fallback when the model forgets its tag.
+function toDraft(job, reply) {
+  const tag = reply.match(/\[DRAFT:([a-z, ]+)\]/i)?.[1].toLowerCase().split(/[, ]+/).filter(Boolean) || [];
+  if (tag.includes('all')) return CORE.filter((k) => k !== 'intent' || !job.docs.intent);
+  const keys = tag.filter((k) => DOCS[k]);
+  const turns = job.chat.filter((m) => m.role === 'user').length;
+  if (turns >= 7 && !job.docs.master) return CORE.filter((k) => !job.docs[k]);
+  if (turns >= 2 && !job.docs.intent && !keys.includes('intent')) keys.unshift('intent');
+  return keys;
+}
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
 async function diagrams(root) {
   for (const code of root.querySelectorAll('code.language-mermaid')) {
@@ -76,7 +89,7 @@ const scroll = (n) => n.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 function bubble(role, text, names = []) {
   const d = el('div', `msg ${role}`);
   if (role === 'user') { d.textContent = text; for (const n of names) d.append(el('span', 'att', n)); }
-  else d.innerHTML = html(text.replace('[READY]', ''));
+  else d.innerHTML = html(clean(text));
   $('log').append(d); return d;
 }
 function card(k, open) {
@@ -105,7 +118,7 @@ function state() {
   $('stop').classList.toggle('hidden', !(busy && ctrl));
   $('write').disabled = $('send').disabled = busy;
   $('write').classList.toggle('alt', !p.ready);
-  $('write').textContent = busy && ctrl ? 'Writing…' : Object.keys(p.docs).length ? 'Rewrite package' : 'Write my package';
+  $('write').textContent = busy && ctrl ? 'Writing…' : Object.keys(p.docs).length ? 'Rewrite package' : 'Draft everything now';
 }
 function load() {
   $('log').replaceChildren(); $('err').textContent = ''; pending = []; chips();
@@ -154,7 +167,7 @@ async function send(text) {
   text ||= 'Here is what I have. Take a look.';
   busy = true; ctrl = null; $('err').textContent = ''; state();
   const job = p, sources = job.sources.length;
-  let u, d;
+  let u, d, next = [];
   try {
     const shared = pending; pending = []; chips();
     for (const url of (text.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3)) {
@@ -166,14 +179,17 @@ async function send(text) {
     const names = shared.map((s) => s.name);
     job.chat.push({ role: 'user', content: text, names }); job.ask ||= text;
     $('say').value = ''; u = bubble('user', text, names); d = bubble('assistant', '…'); state(); scroll(d);
-    const reply = await stream({ kind: 'chat', messages: job.chat, sources: job.sources }, (t) => { d.innerHTML = html(t.replace('[READY]', '')); scroll(d); });
-    job.ready = job.ready || reply.includes('[READY]');
-    job.chat.push({ role: 'assistant', content: reply }); save();
+    const reply = await stream({ kind: 'chat', messages: job.chat, sources: job.sources, drafted: Object.keys(job.docs) }, (t) => { d.innerHTML = html(clean(t)); scroll(d); });
+    job.chat.push({ role: 'assistant', content: clean(reply) || 'Drafting your files now.' });
+    d.innerHTML = html(job.chat.at(-1).content);
+    next = toDraft(job, reply);
+    job.ready = job.ready || next.includes('master'); save();
   } catch (e) {
     if (job.chat.at(-1)?.role === 'user') job.chat.pop();
     job.sources = job.sources.slice(job.sources.length - sources);
     u?.remove(); d?.remove(); $('say').value = text; $('err').textContent = e.message;
   } finally { busy = false; state(); }
+  if (next.length && job === p) await write(next);
 }
 $('composer').onsubmit = (e) => { e.preventDefault(); send($('say').value.trim()); };
 $('say').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send($('say').value.trim()); } };
@@ -183,19 +199,19 @@ async function write(keys) {
   if (busy) return;
   busy = true; ctrl = new AbortController(); $('err').textContent = ''; state();
   const job = p;
-  const transcript = job.chat.map((m) => `${m.role === 'user' ? 'Me' : 'POP'}: ${m.content.replace('[READY]', '')}`).join('\n').slice(-8000);
+  const transcript = job.chat.map((m) => `${m.role === 'user' ? 'Me' : 'POP'}: ${m.content}`).join('\n').slice(-8000);
   try {
     for (const k of keys) {
       if (job !== p) break;
       const before = job.docs[k];
       let c = $('log').querySelector(`[data-k="${k}"]`);
       if (!c) { c = card(k, true); $('log').append(c); }
-      c.open = true; job.docs[k] = '_Writing…_'; c.paint(); scroll(c);
+      c.open = keys.length === 1 || k === keys[0]; job.docs[k] = '_Writing…_'; c.paint(); scroll(c);
       let last = 0;
       try {
         job.docs[k] = await stream({ artifact: k, ask: job.ask, answers: job.answers, transcript, sources: job.sources }, (t) => { job.docs[k] = t; if (Date.now() - last > 150) { last = Date.now(); c.paint(); } }, ctrl.signal);
       } catch (e) { if (before) { job.docs[k] = before; c.paint(true); } else { delete job.docs[k]; c.remove(); } throw e; }
-      if (job === p) { save(); await c.paint(true); state(); if (keys.length > 1) c.open = k === keys[0]; }
+      if (job === p) { save(); await c.paint(true); state(); }
     }
   } catch (e) { $('err').textContent = e.name === 'AbortError' ? 'Stopped.' : e.message; }
   finally { busy = false; ctrl = null; state(); }
@@ -230,9 +246,14 @@ $('import').onchange = async (e) => {
   } catch { alert('That is not a POP backup file.'); }
 };
 const own = store.get('pop.own', {});
-$('key').value = own.key || ''; $('model').value = own.model || 'anthropic/claude-sonnet-4.5';
+const MODELS = { gemini: 'gemini-helium', openrouter: 'openrouter/free' };
+$('provider').value = own.provider || (own.key ? 'openrouter' : 'gemini'); $('key').value = own.key || ''; $('model').value = own.model || MODELS[$('provider').value];
+$('provider').onchange = () => { $('model').value = MODELS[$('provider').value]; };
+const keyState = () => { $('openset').textContent = store.get('pop.own', {}).key ? 'Using your key ✓' : 'Add your free API key'; };
+keyState();
+for (const b of document.querySelectorAll('[data-key]')) b.onclick = () => $('settings').showModal();
 $('openset').onclick = () => $('settings').showModal();
 $('closeset').onclick = () => $('settings').close();
-$('save').onclick = () => { store.set('pop.own', { key: $('key').value.trim(), model: $('model').value.trim() }); $('settings').close(); };
-$('forget').onclick = () => { localStorage.removeItem('pop.own'); $('key').value = ''; };
+$('save').onclick = () => { store.set('pop.own', { provider: $('provider').value, key: $('key').value.trim(), model: $('model').value.trim() || MODELS[$('provider').value] }); keyState(); $('settings').close(); };
+$('forget').onclick = () => { localStorage.removeItem('pop.own'); $('key').value = ''; keyState(); };
 load();

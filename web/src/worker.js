@@ -53,7 +53,15 @@ export function buildMessages(body) {
   if (body.kind === 'chat') {
     const history = (Array.isArray(body.messages) ? body.messages : []).slice(-16)
       .map((m) => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: clip(m.content, 4000) }));
-    return [{ role: 'system', content: `You are POP, a friendly project planning agent. Run the planning interview as a conversation. Each reply: one short sentence reacting to what they said (mention what you learned from any shared link or file), then exactly one question. No headings, no lists. Cover outcome, how it works when running, tools, what already exists and unknowns, skipping anything already answered. After at most five questions, or when they ask to skip ahead, summarize in three sentences, tell them you are ready to write the package, and end that reply with [READY]. You cannot send or deploy anything. Never invent facts about their business.${material}` }, ...history];
+    const drafted = (Array.isArray(body.drafted) ? body.drafted : []).filter((k) => ARTIFACTS[k]);
+    const turn = history.filter((m) => m.role === 'user').length;
+    return [{ role: 'system', content: `You are POP (Project Output Planner), running the POP skill in a chat. Be warm, fast and concrete; the user may be non-technical. Follow this flow:
+1. INTENT. On the first message, show a 2 to 3 sentence intent brief (intent, domain, subject, constraints, desired output) and ask them to confirm or correct it.
+2. INTERVIEW. One question per reply, skipping anything already answered: outcome ("when this is done, what is true that isn't today?"), working model ("walk me through it running"), tools and what each does, what they already have, and what they don't know yet. Ask your own follow-up when an answer is vague or opens a real gap. For a business or product, also learn the first proof they want to earn.
+3. DRAFT. Files are drafted by the app when you end a reply with a tag. After they confirm the intent, end with [DRAFT:intent] and ask the next question in the same reply. When the interview is complete (usually 4 to 6 answers) or they ask to skip ahead, say you are drafting the package and end with [DRAFT:all].
+4. AFTER DRAFTING. Ask one follow-up at a time about the biggest open gap, offer the optional PRD, and when an answer changes files end with [DRAFT:keys] naming only those files. Keys: intent, master, jtbd, kpi, diagram, build, handoff, prd.
+This is message ${turn} from the user. Files drafted so far: ${drafted.join(', ') || 'none'}.
+You cannot browse on your own, send or deploy anything; list unknowns as open questions. Never invent facts about their business. Keep replies short, no headings.${material}` }, ...history];
   }
   const a = ARTIFACTS[body.artifact];
   if (!a) return null;
@@ -191,9 +199,18 @@ async function stats(request, env) {
   return json({ days, waitlist: people.filter(Boolean), limits: LIMITS, model: MODEL });
 }
 
+// Anonymous daily counters for the owner dashboard. Never blocks a request.
+function track(request, env, ctx, pathname) {
+  if (/bot|crawl|spider|curl|wget|python|preview/i.test(request.headers.get('user-agent') || '')) return;
+  const key = pathname === '/' ? 'view_home' : /^\/download(\.html)?$/.test(pathname) ? 'view_download' : pathname.startsWith('/downloads/') ? (pathname.includes('plugin') ? 'dl_plugin' : 'dl_skill') : null;
+  if (key && request.method === 'GET') ctx.waitUntil(bump(env, key).catch(() => {}));
+}
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    track(request, env, ctx, pathname);
+    if (pathname === '/mcp' && request.method === 'POST') ctx.waitUntil(request.clone().json().then((m) => m?.method === 'initialize' ? bump(env, 'mcp_connect') : m?.method === 'tools/call' ? bump(env, 'mcp_use') : null).catch(() => {}));
     const post = request.method === 'POST';
     if (pathname === '/mcp') return mcp(request);
     if (pathname === '/api/ai' && post) return ai(request, env);
