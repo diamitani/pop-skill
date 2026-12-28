@@ -97,7 +97,7 @@
 ## 6. Tech Stack
 
 ### Production Stack
-- **Language:** [Python/Node/etc.]
+- **Language:** [Language]
 - **Framework:** [FastAPI/Express/Next.js/etc.]
 - **Database:** [PostgreSQL/DynamoDB/Airtable/etc.]
 - **Hosting:** [AWS Lambda/Vercel/Railway/etc.]
@@ -165,7 +165,7 @@
 
 | Type | Framework | Pass Criteria | Owner |
 |------|-----------|---------------|-------|
-| Unit tests | [pytest/jest/etc.] | [>80% coverage] | [Name] |
+| Unit tests | [Test tool] | [>80% coverage] | [Name] |
 | Integration tests | [Tool] | [All endpoints 200] | [Name] |
 | Manual QA | [Checklist] | [All flows work] | [Name] |
 

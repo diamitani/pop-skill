@@ -90,20 +90,7 @@ Section,Name,Description,Assignee,Due Date,Priority,NPAO,Phase,Parent
 
 If using `asana_create_task` MCP:
 
-```python
-# Example task creation
-task_data = {
-    "name": "[Task Name]",
-    "notes": "[Description]",
-    "assignee": "[Assignee Email]",
-    "due_on": "YYYY-MM-DD",
-    "projects": ["[Project GID]"],
-    "custom_fields": {
-        "[NPAO Field GID]": "[N/A/P/O]",
-        "[Phase Field GID]": "[PreD/D1/D2/D3/D4]"
-    }
-}
-```
+For each task, send the project, section, task name, description, assignee, due date and priority.
 
 **Steps:**
 1. Get project GID: `asana_get_projects()`

@@ -122,7 +122,7 @@ Rules:
 - Tasks ordered N→A→P→O within each 4Ds phase
 - Every subtask has a "Done when" condition
 - Tasks requiring APIs/MCP include exact usage instructions (endpoint, auth method, payload shape)
-- Tasks requiring scripts include the script path and run command
+- Tasks requiring scripts include the script path and how to use it
 - Every task has a checkbox — the agent checks them off as it completes them
 - Testing tasks are embedded within each phase (not saved for D3)
 
@@ -212,7 +212,7 @@ daily/weekly/monthly metrics, dashboard architecture, P&L ownership.
 - Every phase covered (PreD → D1 → D2 → D3 → D4)
 - Every task has NPAO tag, done-when condition, subtasks, micro-steps
 - API/MCP tasks have exact usage instructions
-- Script tasks have path and run command
+- Script tasks have a path and how to use them
 - Testing embedded in each phase
 - Checkboxes on every item
 

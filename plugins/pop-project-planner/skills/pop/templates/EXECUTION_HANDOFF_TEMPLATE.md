@@ -76,7 +76,7 @@ Begin with Task [X.Y] from the Build Guide.
 - Send external messages (email, Slack, SMS)
 - Execute destructive database commands (DROP, TRUNCATE)
 - Modify files in other projects
-- Install system-level packages without approval
+- Add system-level software without approval
 
 ### Confirm First (Ask before doing)
 
@@ -161,7 +161,7 @@ Begin with Task [X.Y] from the Build Guide.
 
 | Script | Location | Purpose | Usage |
 |--------|----------|---------|-------|
-| [Script 1] | [Path] | [Purpose] | `python [script.py] [args]` |
+| [Script 1] | [Path] | [Purpose] | [How to use it] |
 
 ### APIs / MCPs
 

@@ -14,7 +14,7 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 - Tasks are ordered N→A→P→O within each phase
 - Every subtask has a "Done when" condition
 - Tasks requiring APIs/MCP include exact usage instructions
-- Tasks requiring scripts include the script path and run command
+- Tasks requiring scripts include the script path and how to use it
 - Testing tasks are embedded within each phase (not saved for D3)
 - Check off boxes as you complete each item
 
@@ -108,14 +108,14 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 - [ ] **Subtask 2.1.1:** [Description]
   - **Done when:** [Specific completion criteria]
   - **Script:** `[path/to/script.py]`
-  - **Run command:** `python [script.py] [args]`
+  - **How to run:** [script name and inputs]
   - **Expected output:** [Description]
   - **Micro-steps:**
     1. [Step]
 
 - [ ] **Subtask 2.1.2:** [Testing]
   - **Done when:** All tests pass
-  - **Test command:** `pytest tests/test_[feature].py`
+  - **How to test:** [test file and what it covers]
   - **Pass criteria:** [Criteria]
 
 ### Task 2.2: [Task Name] [A]
@@ -145,8 +145,8 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 **Subtasks:**
 - [ ] **Subtask 3.1.1:** [Description]
   - **Done when:** [Specific completion criteria]
-  - **Deployment command:** `[command]`
-  - **Verification:** `curl [endpoint]` → [Expected response]
+  - **How to ship:** [steps]
+  - **Verification:** request [endpoint] → [Expected response]
   - **Micro-steps:**
     1. [Step]
 
@@ -182,7 +182,7 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 
 - [ ] **Subtask 4.1.2:** [Fix implementation]
   - **Done when:** Bug no longer reproducible
-  - **Test command:** `[command]`
+  - **How to test:** [steps]
   - **Regression test:** `[path/to/test]`
 
 ---
@@ -196,9 +196,7 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 **Authentication:** [Method]
 
 **Example Usage:**
-```bash
-[command] [args]
-```
+[One worked example of the call]
 
 **Expected Output:**
 ```json
@@ -222,11 +220,9 @@ This Build Guide is the complete executable breakdown for [PROJECT_NAME]. It fol
 **Purpose:** [What this script does]
 
 **Usage:**
-```bash
-python script.py [args]
-```
+[Script name and the inputs it takes]
 
-**Required Environment Variables:**
+**Required settings:**
 - `VAR_1`: [Description]
 - `VAR_2`: [Description]
 
