@@ -12,6 +12,7 @@ const fresh = () => ({ id: crypto.randomUUID(), ask: '', answers: {}, docs: {}, 
 let projects = store.get('pop.projects', []);
 let p = projects.find((x) => x.id === store.get('pop.current', null)) || fresh();
 p.sources ||= [];
+let me = null, mail = false, savedAt = '';
 let ctrl = null, busy = false, mermaidLib, pending = [], reading = 0;
 
 function save() {
@@ -92,6 +93,17 @@ async function save_as(type, docs, name, button) {
   } catch (e) { $('err').textContent = `Could not make the ${type === 'pdf' ? 'PDF' : 'Word file'}: ${e.message}`; }
   finally { button.disabled = false; button.textContent = label; }
 }
+const snapshot = () => JSON.stringify([p.id, p.ask, p.docs, p.chat.length]);
+const drafted = () => Object.keys(p.docs).some((k) => k !== 'intent');
+const saveLabel = () => { $('keep').textContent = me ? (savedAt === snapshot() ? 'Saved ✓' : 'Save this project') : 'Save this project'; };
+// Signed-in users have drafted projects saved to their account.
+async function cloudSave() {
+  if (!me || busy || !drafted() || savedAt === snapshot()) return;
+  const mark = snapshot();
+  const r = await fetch('/api/projects', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ project: p }) }).catch(() => null);
+  if (r?.ok) savedAt = mark; else if (r?.status === 401) me = null; else $('err').textContent = (await r?.json().catch(() => null))?.error || 'Could not save to your account.';
+  saveLabel();
+}
 const scroll = (n) => n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
 
 function bubble(role, text, names = []) {
@@ -125,6 +137,8 @@ function state() {
   document.body.classList.toggle('talking', talking);
   $('actions').classList.toggle('hidden', !talking);
   for (const id of ['zip', 'allword', 'allpdf']) $(id).classList.toggle('hidden', !Object.keys(p.docs).length);
+  $('keep').classList.toggle('hidden', !drafted() || busy || !(me || mail)); saveLabel();
+  if (me && !busy) cloudSave();
   $('stop').classList.toggle('hidden', !(busy && ctrl));
   $('write').disabled = $('send').disabled = busy;
   $('write').classList.toggle('alt', !p.ready);
@@ -235,6 +249,28 @@ $('zip').onclick = () => {
 };
 
 for (const [id, type] of [['allword', 'docx'], ['allpdf', 'pdf']]) $(id).onclick = (e) => !busy && save_as(type, Object.keys(DOCS).filter((k) => p.docs[k]).map((k) => [DOCS[k], p.docs[k]]), `pop-${slug()}`, e.target);
+
+$('keep').onclick = () => { if (me) return void cloudSave(); $('savemsg').textContent = ''; $('savebox').showModal(); };
+$('saveclose').onclick = () => $('savebox').close();
+$('saveform').onsubmit = async (e) => {
+  e.preventDefault(); $('savemsg').textContent = 'Sending…'; $('savesend').disabled = true;
+  const r = await fetch('/api/auth/request', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: $('saveemail').value, project: p }) }).catch(() => null);
+  const d = await r?.json().catch(() => null);
+  $('savemsg').textContent = r?.ok ? 'Check your email and open the link to finish saving. It can take a minute.' : d?.error || 'That did not work. Try again.';
+  $('savesend').disabled = false;
+};
+// Open a saved project from the "Your projects" page.
+async function openSaved(id) {
+  const r = await fetch(`/api/projects/${encodeURIComponent(id)}`).catch(() => null);
+  if (!r?.ok) { $('err').textContent = 'Could not open that project. Sign in again from Your projects.'; return; }
+  const x = (await r.json()).project;
+  p = x; projects = [x, ...projects.filter((y) => y.id !== x.id)]; store.set('pop.projects', projects); store.set('pop.current', x.id); load(); savedAt = snapshot(); saveLabel();
+}
+fetch('/api/auth/me').then((r) => r.json()).then(async (d) => {
+  me = d.email; mail = d.mail;
+  const id = new URLSearchParams(location.search).get('open');
+  if (id) { history.replaceState(null, '', '/'); await openSaved(id); } else state();
+}).catch(() => {});
 
 // ---- projects and settings ----
 function list() {

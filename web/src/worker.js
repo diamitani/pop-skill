@@ -230,6 +230,7 @@ export default {
     track(request, env, ctx, pathname);
     if (pathname === '/mcp' && request.method === 'POST') ctx.waitUntil(request.clone().json().then((m) => m?.method === 'initialize' ? hit(env, 'mcp_connect') : m?.method === 'tools/call' ? hit(env, 'mcp_use') : null).catch(() => {}));
     const post = request.method === 'POST';
+    if (/^\/api\/(auth|projects|share)(\/|$)/.test(pathname)) return accounts(request, env, pathname, json);
     if (pathname === '/mcp') return mcp(request);
     if (pathname === '/api/ai' && post) return ai(request, env);
     if (pathname === '/api/link' && post) return readLink(request, env);

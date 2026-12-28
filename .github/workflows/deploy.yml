@@ -24,6 +24,7 @@ jobs:
           cp web/dist/_worker.js /tmp/worker.mjs && node --check /tmp/worker.mjs
           cp web/dist/app.js /tmp/app.mjs && node --check /tmp/app.mjs
           cp web/dist/export.js /tmp/export.mjs && node --check /tmp/export.mjs
+          cp web/dist/saved.js /tmp/saved.mjs && node --check /tmp/saved.mjs
       - name: Deploy to Cloudflare Pages
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         env:
