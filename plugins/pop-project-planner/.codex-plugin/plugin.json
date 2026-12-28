@@ -1,0 +1,42 @@
+{
+  "name": "pop-project-planner",
+  "version": "1.0.0",
+  "description": "Turn a raw ask into a complete project plan: intent brief, jobs, KPIs, architecture diagram, build guide and agent handoff.",
+  "author": {
+    "name": "Patrick Diamitani",
+    "url": "https://github.com/diamitani"
+  },
+  "homepage": "https://diamitani.github.io/pop-landing/",
+  "repository": "https://github.com/diamitani/pop-skill",
+  "license": "MIT",
+  "keywords": [
+    "project-planning",
+    "prd",
+    "jtbd",
+    "kpi",
+    "roadmap"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "POP Project Planner",
+    "shortDescription": "Turn an ask into a plan",
+    "longDescription": "POP (Project Output Planner) takes a rough ask, asks a few focused questions, researches the gaps and produces a project package: intent brief, jobs-to-be-done, KPI framework, architecture diagram, project master doc, build guide and an execution handoff with guardrails. PRD, overview doc and task export are optional.",
+    "developerName": "Patrick Diamitani",
+    "category": "Productivity",
+    "capabilities": [
+      "Project planning",
+      "Requirements and KPI drafting"
+    ],
+    "websiteURL": "https://diamitani.github.io/pop-landing/",
+    "supportURL": "https://github.com/diamitani/pop-skill/issues",
+    "privacyPolicyURL": "https://github.com/diamitani/pop-skill/blob/main/PRIVACY.md",
+    "termsOfServiceURL": "https://github.com/diamitani/pop-skill/blob/main/TERMS.md",
+    "defaultPrompt": [
+      "POP: help me plan a new project",
+      "Turn this idea into a build guide and KPIs",
+      "Scope this request from my boss"
+    ],
+    "composerIcon": "./assets/icon.png",
+    "logo": "./assets/icon.png"
+  }
+}

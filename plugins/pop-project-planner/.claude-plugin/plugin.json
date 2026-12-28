@@ -1,0 +1,20 @@
+{
+  "name": "pop-project-planner",
+  "version": "1.0.0",
+  "description": "Turn a raw ask into a complete project plan: intent brief, jobs, KPIs, architecture diagram, build guide and agent handoff.",
+  "author": {
+    "name": "Patrick Diamitani",
+    "url": "https://github.com/diamitani"
+  },
+  "homepage": "https://diamitani.github.io/pop-landing/",
+  "repository": "https://github.com/diamitani/pop-skill",
+  "license": "MIT",
+  "keywords": [
+    "project-planning",
+    "prd",
+    "jtbd",
+    "kpi",
+    "roadmap"
+  ],
+  "displayName": "POP Project Planner"
+}

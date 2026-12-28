@@ -1,0 +1,14 @@
+{
+  "name": "diamitani-pop",
+  "owner": {
+    "name": "Patrick Diamitani"
+  },
+  "description": "POP, the Project Output Planner",
+  "plugins": [
+    {
+      "name": "pop-project-planner",
+      "source": "./plugins/pop-project-planner",
+      "description": "Turn a raw ask into a complete project plan: intent brief, jobs, KPIs, architecture diagram, build guide and agent handoff."
+    }
+  ]
+}

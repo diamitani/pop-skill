@@ -9,6 +9,21 @@ POP turns any raw ask into a complete, formatted, end-to-end project output pack
 
 ---
 
+## Install as a plugin
+
+Claude Code:
+
+```
+/plugin marketplace add diamitani/pop-skill
+/plugin install pop-project-planner@diamitani-pop
+```
+
+Codex:
+
+```
+codex plugin marketplace add diamitani/pop-skill
+```
+
 ## 🚀 Quick Start
 
 ### Install
