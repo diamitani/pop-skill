@@ -25,3 +25,4 @@ logs/
 *token*
 credentials.json
 web/dist/
+.wrangler/
