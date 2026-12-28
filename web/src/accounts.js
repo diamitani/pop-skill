@@ -31,12 +31,15 @@ export function cleanProject(x) {
   return JSON.stringify(p).length > 400000 ? null : p;
 }
 const title = (p) => (p.ask || p.chat[0]?.content || 'Untitled').slice(0, 80);
+// One index key per user: KV list() lags behind writes, so a fresh save would not show.
+const index = async (env, uid) => (await env.POP_KV.get(`idx:${uid}`, 'json')) || [];
+const setIndex = (env, uid, list) => env.POP_KV.put(`idx:${uid}`, JSON.stringify(list));
 async function store(env, uid, p) {
-  const key = `proj:${uid}:${p.id}`;
-  const list = await env.POP_KV.list({ prefix: `proj:${uid}:`, limit: 100 });
-  if (list.keys.length >= 50 && !list.keys.some((k) => k.name === key)) return false;
-  const old = await env.POP_KV.getWithMetadata(key);
-  await env.POP_KV.put(key, JSON.stringify(p), { metadata: { title: title(p), at: Date.now(), files: Object.keys(p.docs).length, share: old.metadata?.share || null } });
+  const list = await index(env, uid);
+  const old = list.find((x) => x.id === p.id);
+  if (!old && list.length >= 50) return false;
+  await env.POP_KV.put(`proj:${uid}:${p.id}`, JSON.stringify(p));
+  await setIndex(env, uid, [{ id: p.id, title: title(p), at: Date.now(), files: Object.keys(p.docs).length, share: old?.share || null }, ...list.filter((x) => x.id !== p.id)]);
   return true;
 }
 
@@ -93,10 +96,7 @@ export async function accounts(request, env, pathname, json) {
     return json({ ok: true }, 200, { 'set-cookie': cookie('', 0) });
   }
   if (!me) return json({ error: 'Sign in first.' }, 401);
-  if (pathname === '/api/projects' && method === 'GET') {
-    const list = await env.POP_KV.list({ prefix: `proj:${me.uid}:`, limit: 100 });
-    return json({ email: me.email, projects: list.keys.map((k) => ({ id: k.name.split(':')[2], ...k.metadata })).sort((a, b) => b.at - a.at) });
-  }
+  if (pathname === '/api/projects' && method === 'GET') return json({ email: me.email, projects: await index(env, me.uid) });
   if (pathname === '/api/projects' && method === 'PUT') {
     const p = cleanProject(body.project);
     if (!p) return json({ error: 'That project is too large to save.' }, 400);
@@ -105,24 +105,25 @@ export async function accounts(request, env, pathname, json) {
   const one = pathname.match(/^\/api\/projects\/([\w-]{1,64})(\/share)?$/);
   if (one) {
     const key = `proj:${me.uid}:${one[1]}`;
-    const found = await env.POP_KV.getWithMetadata(key, 'json');
-    if (!found.value) return json({ error: 'Project not found.' }, 404);
-    const meta = found.metadata || {};
-    if (!one[2] && method === 'GET') return json({ project: found.value });
+    const list = await index(env, me.uid);
+    const meta = list.find((x) => x.id === one[1]);
+    if (!meta) return json({ error: 'Project not found.' }, 404);
+    if (!one[2] && method === 'GET') {
+      const project = await env.POP_KV.get(key, 'json');
+      return project ? json({ project }) : json({ error: 'Still saving. Try again in a minute.' }, 404);
+    }
     if (!one[2] && method === 'DELETE') {
       if (meta.share) await env.POP_KV.delete(`share:${meta.share}`);
-      await env.POP_KV.delete(key); return json({ ok: true });
+      await env.POP_KV.delete(key); await setIndex(env, me.uid, list.filter((x) => x !== meta)); return json({ ok: true });
     }
     if (one[2] && method === 'POST') {
-      const sid = meta.share || token();
-      await env.POP_KV.put(`share:${sid}`, JSON.stringify({ uid: me.uid, id: one[1] }));
-      await env.POP_KV.put(key, JSON.stringify(found.value), { metadata: { ...meta, share: sid } });
-      return json({ share: sid });
+      meta.share ||= token();
+      await env.POP_KV.put(`share:${meta.share}`, JSON.stringify({ uid: me.uid, id: one[1] }));
+      await setIndex(env, me.uid, list); return json({ share: meta.share });
     }
     if (one[2] && method === 'DELETE') {
       if (meta.share) await env.POP_KV.delete(`share:${meta.share}`);
-      await env.POP_KV.put(key, JSON.stringify(found.value), { metadata: { ...meta, share: null } });
-      return json({ ok: true });
+      meta.share = null; await setIndex(env, me.uid, list); return json({ ok: true });
     }
   }
   return json({ error: 'Not found.' }, 404);
