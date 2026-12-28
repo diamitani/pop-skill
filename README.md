@@ -19,6 +19,8 @@ Source: `web/`. Build with `python3 web/build.py`, deploy with `wrangler pages d
 
 ## Install as a plugin
 
+Claude (apps, Cowork and Claude Code): [add POP Project Planner from the Claude plugin directory](https://claude.ai/customize/plugins/id/82131328-eca2-4070-a2fc-0e2bc6cc75bc%40anthropic-plugin-directory?via=directory).
+
 Claude Code:
 
 ```
