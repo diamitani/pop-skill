@@ -19,6 +19,19 @@ const day = () => new Date().toISOString().slice(0, 10);
 async function readStats(env, d) { return (await env.POP_KV.get(`stats:${d}`, 'json')) || {}; }
 async function bump(env, key) { const d = day(); const s = await readStats(env, d); s[key] = (s[key] || 0) + 1; await env.POP_KV.put(`stats:${d}`, JSON.stringify(s), { expirationTtl: 60 * 60 * 24 * 90 }); }
 
+// Traffic counts use one key per event: a shared counter loses hits, because KV reads are cached.
+async function hit(env, key) { await env.POP_KV.put(`hit:${day()}:${key}:${crypto.randomUUID()}`, '', { expirationTtl: 60 * 60 * 24 * 90 }); }
+async function hits(env) {
+  const out = {}; let cursor;
+  for (let page = 0; page < 20; page++) {
+    const l = await env.POP_KV.list({ prefix: 'hit:', cursor });
+    for (const k of l.keys) { const [, d, key] = k.name.split(':'); (out[d] ||= {})[key] = (out[d][key] || 0) + 1; }
+    if (l.list_complete) break;
+    cursor = l.cursor;
+  }
+  return out;
+}
+
 async function sha(text) {
   const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return [...new Uint8Array(h)].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -193,7 +206,12 @@ async function waitlist(request, env) {
 async function stats(request, env) {
   if (!env.ADMIN_KEY || request.headers.get('authorization') !== `Bearer ${env.ADMIN_KEY}`) return json({ error: 'Wrong key' }, 401);
   const days = [];
-  for (let i = 0; i < 14; i++) { const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10); days.push({ day: d, ...(await readStats(env, d)) }); }
+  const counted = await hits(env);
+  for (let i = 0; i < 14; i++) {
+    const d = new Date(Date.now() - i * 864e5).toISOString().slice(0, 10), row = { day: d, ...(await readStats(env, d)) };
+    for (const [k, n] of Object.entries(counted[d] || {})) row[k] = (row[k] || 0) + n;
+    days.push(row);
+  }
   const list = await env.POP_KV.list({ prefix: 'wait:', limit: 200 });
   const people = await Promise.all(list.keys.map((k) => env.POP_KV.get(k.name, 'json')));
   return json({ days, waitlist: people.filter(Boolean), limits: LIMITS, model: MODEL });
@@ -203,14 +221,14 @@ async function stats(request, env) {
 function track(request, env, ctx, pathname) {
   if (/bot|crawl|spider|curl|wget|python|preview/i.test(request.headers.get('user-agent') || '')) return;
   const key = pathname === '/' ? 'view_home' : /^\/download(\.html)?$/.test(pathname) ? 'view_download' : pathname.startsWith('/downloads/') ? (pathname.includes('plugin') ? 'dl_plugin' : 'dl_skill') : null;
-  if (key && request.method === 'GET') ctx.waitUntil(bump(env, key).catch(() => {}));
+  if (key && request.method === 'GET') ctx.waitUntil(hit(env, key).catch(() => {}));
 }
 
 export default {
   async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     track(request, env, ctx, pathname);
-    if (pathname === '/mcp' && request.method === 'POST') ctx.waitUntil(request.clone().json().then((m) => m?.method === 'initialize' ? bump(env, 'mcp_connect') : m?.method === 'tools/call' ? bump(env, 'mcp_use') : null).catch(() => {}));
+    if (pathname === '/mcp' && request.method === 'POST') ctx.waitUntil(request.clone().json().then((m) => m?.method === 'initialize' ? hit(env, 'mcp_connect') : m?.method === 'tools/call' ? hit(env, 'mcp_use') : null).catch(() => {}));
     const post = request.method === 'POST';
     if (pathname === '/mcp') return mcp(request);
     if (pathname === '/api/ai' && post) return ai(request, env);
