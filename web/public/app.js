@@ -4,20 +4,21 @@ import { zipSync, strToU8 } from 'https://cdn.jsdelivr.net/npm/fflate@0.8.2/+esm
 
 const $ = (id) => document.getElementById(id);
 const DOCS = { intent: 'Intent brief', master: 'Project master doc', jtbd: 'Jobs to be done', kpi: 'KPI framework', diagram: 'Architecture diagram', build: 'Build guide', handoff: 'Execution handoff', prd: 'PRD' };
-const Q = ['Outcome', 'Working model', 'Tools', 'Current knowledge', 'Knowledge gaps'];
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { $('err').textContent = 'Browser storage is full. Export a backup.'; } },
 };
-const fresh = () => ({ id: crypto.randomUUID(), ask: '', answers: {}, docs: {}, chat: [], at: Date.now() });
+const fresh = () => ({ id: crypto.randomUUID(), ask: '', answers: {}, docs: {}, chat: [], sources: [], ready: false, at: Date.now() });
 let projects = store.get('pop.projects', []);
 let p = projects.find((x) => x.id === store.get('pop.current', null)) || fresh();
-let shown = Object.keys(p.docs)[0], ctrl = null, mermaidLib;
+p.sources ||= [];
+let ctrl = null, busy = false, mermaidLib, pending = [], reading = 0;
 
 function save() {
   p.at = Date.now();
-  projects = [p, ...projects.filter((x) => x.id !== p.id)].filter((x) => x.ask || x.chat.length);
+  projects = [p, ...projects.filter((x) => x.id !== p.id)].filter((x) => x.ask || x.chat.length || Object.keys(x.docs).length);
   store.set('pop.projects', projects); store.set('pop.current', p.id);
+  list();
 }
 
 // ---- model calls (free hosted model, or the visitor's own OpenRouter key) ----
@@ -56,139 +57,182 @@ async function stream(body, onText, signal) {
 }
 
 const html = (md) => DOMPurify.sanitize(marked.parse(md), { FORBID_TAGS: ['img', 'style', 'form'] });
-async function render(final) {
-  const md = p.docs[shown];
-  $('doc').innerHTML = md ? html(md) : '<p class="mute">Your documents appear here.</p>';
-  const blocks = $('doc').querySelectorAll('code.language-mermaid');
-  if (final && blocks.length) {
-    mermaidLib ||= (await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/+esm')).default;
-    mermaidLib.initialize({ startOnLoad: false, securityLevel: 'strict' });
-    for (const code of blocks) {
-      try {
-        const { svg } = await mermaidLib.render(`m${Math.random().toString(36).slice(2)}`, code.textContent);
-        const div = document.createElement('div'); div.className = 'mermaid'; div.innerHTML = svg; code.parentElement.replaceWith(div);
-      } catch { code.parentElement.insertAdjacentHTML('afterend', '<p class="mute">This diagram has a syntax error. Press "Rewrite this one".</p>'); }
-    }
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text) n.textContent = text; return n; };
+async function diagrams(root) {
+  for (const code of root.querySelectorAll('code.language-mermaid')) {
+    try {
+      mermaidLib ||= (await import('https://cdn.jsdelivr.net/npm/mermaid@11.4.1/+esm')).default;
+      mermaidLib.initialize({ startOnLoad: false, securityLevel: 'strict' });
+      const { svg } = await mermaidLib.render(`m${Math.random().toString(36).slice(2)}`, code.textContent);
+      const div = el('div', 'mermaid'); div.innerHTML = svg; code.parentElement.replaceWith(div);
+    } catch { code.parentElement.insertAdjacentHTML('afterend', '<p class="mute">This diagram has a syntax error. Press Rewrite.</p>'); }
     document.querySelectorAll('body > [id^="dm"]').forEach((n) => n.remove());
   }
 }
-function tabs() {
-  $('doctabs').replaceChildren(...Object.keys(DOCS).filter((k) => k in p.docs).map((k) => {
-    const b = document.createElement('button'); b.className = `tab${k === shown ? ' on' : ''}`; b.textContent = DOCS[k];
-    b.onclick = () => { closeEdit(); shown = k; tabs(); render(true); }; return b;
-  }));
+const download = (name, data, type) => { const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+const slug = () => (p.ask.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || 'project');
+const scroll = (n) => n.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+
+function bubble(role, text, names = []) {
+  const d = el('div', `msg ${role}`);
+  if (role === 'user') { d.textContent = text; for (const n of names) d.append(el('span', 'att', n)); }
+  else d.innerHTML = html(text.replace('[READY]', ''));
+  $('log').append(d); return d;
 }
+function card(k, open) {
+  const box = el('details', 'card doc'); box.dataset.k = k; box.open = open;
+  box.append(el('summary', '', DOCS[k]));
+  const body = el('div'), row = el('div', 'row'), editor = el('textarea', 'hidden'); editor.rows = 18;
+  const btn = (label, fn) => { const b = el('button', 'btn alt small', label); b.onclick = fn; row.append(b); return b; };
+  const paint = async (final) => { body.innerHTML = html(p.docs[k] || ''); if (final) await diagrams(body); };
+  const edit = btn('Edit', () => {
+    if (busy) return;
+    if (editor.classList.contains('hidden')) { editor.value = p.docs[k]; editor.classList.remove('hidden'); body.classList.add('hidden'); edit.textContent = 'Save'; }
+    else { p.docs[k] = editor.value; save(); editor.classList.add('hidden'); body.classList.remove('hidden'); edit.textContent = 'Edit'; paint(true); }
+  });
+  btn('Rewrite', () => !busy && write([k]));
+  btn('Copy', async (e) => { await navigator.clipboard.writeText(p.docs[k]); e.target.textContent = 'Copied'; });
+  btn('Download', () => download(`${slug()}-${k}.md`, p.docs[k], 'text/markdown'));
+  box.append(body, editor, row); box.paint = paint;
+  return box;
+}
+
+function state() {
+  const talking = p.chat.length > 0 || Object.keys(p.docs).length > 0;
+  document.body.classList.toggle('talking', talking);
+  $('actions').classList.toggle('hidden', !talking);
+  $('zip').classList.toggle('hidden', !Object.keys(p.docs).length);
+  $('stop').classList.toggle('hidden', !(busy && ctrl));
+  $('write').disabled = $('send').disabled = busy;
+  $('write').classList.toggle('alt', !p.ready);
+  $('write').textContent = busy && ctrl ? 'Writing…' : Object.keys(p.docs).length ? 'Rewrite package' : 'Write my package';
+}
+function load() {
+  $('log').replaceChildren(); $('err').textContent = ''; pending = []; chips();
+  p.chat.forEach((m) => bubble(m.role, m.content, m.names));
+  Object.keys(DOCS).filter((k) => k in p.docs).forEach((k, i) => { const c = card(k, i === 0); $('log').append(c); c.paint(true); });
+  state(); list();
+}
+
+// ---- links and files ----
+function chips() {
+  $('chips').replaceChildren(...pending.map((s, i) => { const b = el('button', 'tab', `${s.name.slice(0, 40)} ×`); b.type = 'button'; b.onclick = () => { pending.splice(i, 1); chips(); }; return b; }));
+}
+async function readShared(label, request) {
+  reading++; $('status').textContent = `Reading ${label}…`;
+  try {
+    const res = await request(); const d = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(d.error || `I could not read ${label}.`);
+    return d;
+  } finally { if (!--reading) $('status').textContent = ''; }
+}
+async function attach(files) {
+  $('err').textContent = '';
+  for (const f of [...files].slice(0, 5)) {
+    const job = p;
+    try {
+      let d;
+      if (/\.(txt|md|csv|json)$/i.test(f.name)) d = { name: f.name, text: (await f.text()).slice(0, 6000) };
+      else {
+        if (f.size > 4e6) throw new Error(`${f.name} is over 4 MB.`);
+        const form = new FormData(); form.append('file', f);
+        d = await readShared(f.name, () => fetch('/api/file', { method: 'POST', body: form }));
+      }
+      if (job === p) { pending.push(d); chips(); }
+    } catch (e) { $('err').textContent = e.message; }
+  }
+}
+$('file').onchange = (e) => { attach(e.target.files); e.target.value = ''; };
+addEventListener('dragover', (e) => e.preventDefault());
+addEventListener('drop', (e) => { e.preventDefault(); if (e.dataTransfer.files.length) attach(e.dataTransfer.files); });
+$('say').addEventListener('paste', (e) => { if (e.clipboardData.files.length) { e.preventDefault(); attach(e.clipboardData.files); } });
+
+// ---- the conversation ----
+async function send(text) {
+  if (busy || reading) return;
+  if (!text && !pending.length) return;
+  text ||= 'Here is what I have. Take a look.';
+  busy = true; ctrl = null; $('err').textContent = ''; state();
+  const job = p, sources = job.sources.length;
+  let u, d;
+  try {
+    const shared = pending; pending = []; chips();
+    for (const url of (text.match(/https?:\/\/[^\s<>"']+/g) || []).slice(0, 3)) {
+      try { shared.push(await readShared(url, () => fetch('/api/link', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ url: url.replace(/[).,]+$/, '') }) }))); }
+      catch (e) { $('err').textContent = e.message; }
+    }
+    if (job !== p) return;
+    job.sources = [...shared, ...job.sources].slice(0, 6);
+    const names = shared.map((s) => s.name);
+    job.chat.push({ role: 'user', content: text, names }); job.ask ||= text;
+    $('say').value = ''; u = bubble('user', text, names); d = bubble('assistant', '…'); state(); scroll(d);
+    const reply = await stream({ kind: 'chat', messages: job.chat, sources: job.sources }, (t) => { d.innerHTML = html(t.replace('[READY]', '')); scroll(d); });
+    job.ready = job.ready || reply.includes('[READY]');
+    job.chat.push({ role: 'assistant', content: reply }); save();
+  } catch (e) {
+    if (job.chat.at(-1)?.role === 'user') job.chat.pop();
+    job.sources = job.sources.slice(job.sources.length - sources);
+    u?.remove(); d?.remove(); $('say').value = text; $('err').textContent = e.message;
+  } finally { busy = false; state(); }
+}
+$('composer').onsubmit = (e) => { e.preventDefault(); send($('say').value.trim()); };
+$('say').onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) { e.preventDefault(); send($('say').value.trim()); } };
+for (const b of $('ideas').querySelectorAll('button')) b.onclick = () => send(b.textContent);
 
 async function write(keys) {
-  $('err').textContent = ''; closeEdit(); ctrl = new AbortController();
-  $('go').disabled = true; $('go').textContent = 'Writing…'; $('stop').classList.remove('hidden');
+  if (busy) return;
+  busy = true; ctrl = new AbortController(); $('err').textContent = ''; state();
   const job = p;
+  const transcript = job.chat.map((m) => `${m.role === 'user' ? 'Me' : 'POP'}: ${m.content.replace('[READY]', '')}`).join('\n').slice(-8000);
   try {
     for (const k of keys) {
+      if (job !== p) break;
       const before = job.docs[k];
-      shown = k; job.docs[k] = '_Writing…_'; tabs(); render();
+      let c = $('log').querySelector(`[data-k="${k}"]`);
+      if (!c) { c = card(k, true); $('log').append(c); }
+      c.open = true; job.docs[k] = '_Writing…_'; c.paint(); scroll(c);
       let last = 0;
       try {
-        job.docs[k] = await stream({ artifact: k, ask: job.ask, answers: job.answers }, (t) => { job.docs[k] = t; if (shown === k && p === job && Date.now() - last > 150) { last = Date.now(); render(); } }, ctrl.signal);
-      } catch (e) { if (before) job.docs[k] = before; else delete job.docs[k]; throw e; }
-      if (p === job) { save(); if (shown === k) await render(true); }
+        job.docs[k] = await stream({ artifact: k, ask: job.ask, answers: job.answers, transcript, sources: job.sources }, (t) => { job.docs[k] = t; if (Date.now() - last > 150) { last = Date.now(); c.paint(); } }, ctrl.signal);
+      } catch (e) { if (before) { job.docs[k] = before; c.paint(true); } else { delete job.docs[k]; c.remove(); } throw e; }
+      if (job === p) { save(); await c.paint(true); state(); if (keys.length > 1) c.open = k === keys[0]; }
     }
-  } catch (e) {
-    $('err').textContent = e.name === 'AbortError' ? 'Stopped.' : e.message;
-    if (!(shown in p.docs)) shown = Object.keys(p.docs).at(-1);
-    tabs(); render(true);
-  }
-  $('go').disabled = false; $('go').textContent = 'Write my package'; $('stop').classList.add('hidden');
+  } catch (e) { $('err').textContent = e.name === 'AbortError' ? 'Stopped.' : e.message; }
+  finally { busy = false; ctrl = null; state(); }
 }
-
-function load() {
-  $('ask').value = p.ask;
-  Q.forEach((q, i) => ($(`q${i + 1}`).value = p.answers[q] || ''));
-  shown = Object.keys(p.docs)[0]; closeEdit(); tabs(); render(true); chatLog();
-}
-function read() { p.ask = $('ask').value.trim(); Q.forEach((q, i) => (p.answers[q] = $(`q${i + 1}`).value.trim())); }
-
 $('picks').innerHTML = Object.entries(DOCS).map(([k, v]) => `<label class="check"><input type="checkbox" value="${k}" ${k === 'prd' ? '' : 'checked'}>${v}</label>`).join('');
-$('intake').onsubmit = (e) => {
-  e.preventDefault(); read(); if (!p.ask) return;
-  const keys = [...$('picks').querySelectorAll('input:checked')].map((c) => c.value);
-  if (keys.length) { save(); write(keys); }
-};
+$('write').onclick = () => { const keys = [...$('picks').querySelectorAll('input:checked')].map((c) => c.value); $('pickbox').open = false; if (keys.length && p.ask) write(keys); };
 $('stop').onclick = () => ctrl?.abort();
-$('new').onclick = () => { ctrl?.abort(); p = fresh(); store.set('pop.current', p.id); load(); };
-$('redo').onclick = () => { if (shown && !$('go').disabled) { read(); write([shown]); } };
-function closeEdit() { $('editor').classList.add('hidden'); $('doc').classList.remove('hidden'); $('edit').textContent = 'Edit'; }
-$('edit').onclick = () => {
-  if (!shown || $('go').disabled) return;
-  if ($('editor').classList.contains('hidden')) { $('editor').value = p.docs[shown]; $('editor').classList.remove('hidden'); $('doc').classList.add('hidden'); $('edit').textContent = 'Save edit'; }
-  else { p.docs[shown] = $('editor').value; save(); closeEdit(); render(true); }
-};
-const download = (name, data, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-const slug = () => (p.ask.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40).replace(/^-|-$/g, '') || 'project');
-$('copy').onclick = async () => { if (shown) { await navigator.clipboard.writeText(p.docs[shown]); $('copy').textContent = 'Copied'; setTimeout(() => ($('copy').textContent = 'Copy'), 1500); } };
-$('dl').onclick = () => shown && download(`${slug()}-${shown}.md`, p.docs[shown], 'text/markdown');
 $('zip').onclick = () => {
   const files = Object.fromEntries(Object.entries(p.docs).map(([k, v]) => [`${DOCS[k].replaceAll(' ', '-')}.md`, strToU8(v)]));
-  if (Object.keys(files).length) download(`pop-${slug()}.zip`, zipSync(files), 'application/zip');
+  download(`pop-${slug()}.zip`, zipSync(files), 'application/zip');
 };
 
-// ---- agent chat ----
-function bubble(role, text) {
-  const d = document.createElement('div'); d.className = `msg ${role}`;
-  if (role === 'user') d.textContent = text; else d.innerHTML = html(text);
-  $('log').append(d); d.scrollIntoView({ block: 'nearest' }); return d;
-}
-function chatLog() { $('log').replaceChildren(); bubble('assistant', "I'm POP. What are you trying to build or get done?"); p.chat.forEach((m) => bubble(m.role, m.content)); }
-$('chat').onsubmit = async (e) => {
-  e.preventDefault(); const text = $('say').value.trim(); if (!text || $('send').disabled) return;
-  const job = p; $('chaterr').textContent = ''; $('say').value = ''; $('send').disabled = true;
-  job.chat.push({ role: 'user', content: text }); const u = bubble('user', text); const d = bubble('assistant', '…');
-  try {
-    const reply = await stream({ kind: 'chat', messages: job.chat }, (t) => (d.innerHTML = html(t)));
-    job.chat.push({ role: 'assistant', content: reply }); if (p === job) save();
-  } catch (err) { job.chat.pop(); u.remove(); d.remove(); $('say').value = text; $('chaterr').textContent = err.message; }
-  $('send').disabled = false;
-};
-$('clearchat').onclick = () => { p.chat = []; save(); chatLog(); };
-$('topack').onclick = () => {
-  const mine = p.chat.filter((m) => m.role === 'user').map((m) => m.content);
-  if (!mine.length) { $('chaterr').textContent = 'Answer a question or two first.'; return; }
-  p.ask = `${mine[0]}\n\nPlanning conversation:\n${p.chat.map((m) => `${m.role === 'user' ? 'Me' : 'POP'}: ${m.content}`).join('\n')}`.slice(0, 4000);
-  p.answers = {}; save(); load(); location.hash = 'plan';
-};
-
-// ---- projects, settings, views ----
-function listProjects() {
+// ---- projects and settings ----
+function list() {
   $('list').replaceChildren(...projects.map((x) => {
-    const c = document.createElement('div'); c.className = 'card';
-    const h = document.createElement('h3'); h.textContent = x.ask.slice(0, 70) || x.chat[0]?.content.slice(0, 70) || 'Untitled';
-    const m = document.createElement('p'); m.textContent = `${Object.keys(x.docs).length} documents · ${new Date(x.at).toLocaleDateString()}`;
-    const row = document.createElement('div'); row.className = 'row';
-    for (const [label, fn] of [['Open', () => { p = x; store.set('pop.current', p.id); load(); location.hash = 'plan'; }], ['Delete', () => { if (!confirm('Delete this project?')) return; projects = projects.filter((y) => y.id !== x.id); store.set('pop.projects', projects); if (p.id === x.id) { p = fresh(); load(); } listProjects(); }]]) {
-      const b = document.createElement('button'); b.className = 'btn alt'; b.textContent = label; b.onclick = fn; row.append(b);
-    }
-    c.append(h, m, row); return c;
+    const row = el('div', `proj${x.id === p.id ? ' on' : ''}`);
+    const open = el('button', 'link', x.ask.slice(0, 42) || x.chat[0]?.content.slice(0, 42) || 'Untitled');
+    open.onclick = () => { if (busy) return; p = x; p.sources ||= []; store.set('pop.current', p.id); document.body.classList.remove('menu'); load(); };
+    const del = el('button', 'link', '×'); del.title = 'Delete';
+    del.onclick = () => { if (busy || !confirm('Delete this project?')) return; projects = projects.filter((y) => y.id !== x.id); store.set('pop.projects', projects); if (p.id === x.id) p = fresh(); load(); };
+    row.append(open, del); return row;
   }));
-  if (!projects.length) $('list').innerHTML = '<p class="mute">No saved projects yet.</p>';
 }
+$('new').onclick = () => { if (busy) return; p = fresh(); store.set('pop.current', p.id); $('say').value = ''; document.body.classList.remove('menu'); load(); };
+$('menu').onclick = () => document.body.classList.toggle('menu');
 $('export').onclick = () => download('pop-backup.json', JSON.stringify(projects), 'application/json');
 $('import').onchange = async (e) => {
   try {
     const data = JSON.parse(await e.target.files[0].text());
     const ok = data.filter((x) => typeof x.id === 'string' && typeof x.ask === 'string' && x.docs && Array.isArray(x.chat));
-    projects = [...ok, ...projects.filter((x) => !ok.some((y) => y.id === x.id))]; store.set('pop.projects', projects); listProjects();
+    projects = [...ok, ...projects.filter((x) => !ok.some((y) => y.id === x.id))]; store.set('pop.projects', projects); list();
   } catch { alert('That is not a POP backup file.'); }
 };
 const own = store.get('pop.own', {});
 $('key').value = own.key || ''; $('model').value = own.model || 'anthropic/claude-sonnet-4.5';
-$('save').onclick = () => { store.set('pop.own', { key: $('key').value.trim(), model: $('model').value.trim() }); $('saved').textContent = 'Saved in this browser.'; };
-$('forget').onclick = () => { localStorage.removeItem('pop.own'); $('key').value = ''; $('saved').textContent = 'Removed.'; };
-function view() {
-  const v = ['plan', 'agent', 'projects', 'settings'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'plan';
-  for (const name of ['plan', 'agent', 'projects', 'settings']) $(`v-${name}`).classList.toggle('hidden', name !== v);
-  document.querySelectorAll('.tab[data-v]').forEach((b) => b.classList.toggle('on', b.dataset.v === v));
-  if (v === 'projects') listProjects();
-}
-document.querySelectorAll('.tab[data-v]').forEach((b) => (b.onclick = () => (location.hash = b.dataset.v)));
-addEventListener('hashchange', view);
-load(); view();
+$('openset').onclick = () => $('settings').showModal();
+$('closeset').onclick = () => $('settings').close();
+$('save').onclick = () => { store.set('pop.own', { key: $('key').value.trim(), model: $('model').value.trim() }); $('settings').close(); };
+$('forget').onclick = () => { localStorage.removeItem('pop.own'); $('key').value = ''; };
+load();

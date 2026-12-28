@@ -1,3 +1,5 @@
+<p align="center"><img src="web/public/logo.png" alt="POP wizard logo" width="220"></p>
+
 # POP — Project Output Planner
 
 **The master project-starter skill built on the ROSTR framework.**

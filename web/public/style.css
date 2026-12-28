@@ -45,3 +45,28 @@ footer{border-top:1px solid var(--line);padding:28px 0 40px;color:var(--mute);fo
 .hidden{display:none!important}
 .doc .mermaid,.doc .mermaid span,.doc .mermaid p,.doc .mermaid div{color:#1b1b1f}.doc .mermaid p{margin:0}
 .msg p,.msg li,.doc li{color:inherit}.msg ul,.msg ol{padding-left:20px}.msg p{margin:4px 0;font-size:15px}
+
+body.home{display:grid;grid-template-columns:240px minmax(0,1fr);min-height:100vh}
+#side{position:sticky;top:0;height:100vh;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:12px;background:#111114}
+#side .logo{align-self:flex-start}
+#list{flex:1;overflow-y:auto}.proj{display:flex;justify-content:space-between;gap:4px;border-radius:8px;padding:5px 8px}.proj.on{background:var(--card)}.proj button:first-child{flex:1;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sidefoot{display:flex;flex-direction:column;gap:6px;font-size:13.5px;color:var(--mute);align-items:flex-start}.sidefoot a{text-decoration:none}
+.link{background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:0;display:inline;margin:0;font-weight:400}
+main{min-width:0;display:flex;flex-direction:column}.top{display:none}
+#stage,#dock{width:100%;max-width:760px;margin:0 auto;padding:0 18px}
+#hello{text-align:center;padding:13vh 0 22px}#hello h1{font-size:clamp(34px,5.5vw,54px)}#hello em{font-style:normal;color:var(--pop)}#hello p{margin-top:10px}
+#composer{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 12px}
+#composer:focus-within{border-color:var(--pop)}
+#composer textarea{border:0;background:transparent;resize:none;outline:0;padding:6px;field-sizing:content;max-height:200px}
+.bar{display:flex;align-items:center;gap:10px}.bar #status{flex:1;font-size:13px}.iconbtn{margin:0;cursor:pointer;color:var(--mute);font-weight:400;border:1px solid var(--line);border-radius:99px;padding:6px 12px}
+#ideas{justify-content:center;margin-top:14px}
+#about{max-width:1000px;margin:56px auto 0;padding:0 20px;width:100%}
+body.talking #hello,body.talking #ideas,body.talking #about{display:none}
+body.talking #stage{flex:1;padding-top:24px;padding-bottom:20px}
+body.talking #dock{position:sticky;bottom:0;background:linear-gradient(transparent,var(--ink) 14px);padding-top:14px;padding-bottom:12px}
+#actions{margin-bottom:8px;align-items:flex-start}#pickbox{font-size:14px;color:var(--mute);padding:11px 0}
+#log details.doc{min-height:0;margin:12px 0;scroll-margin-bottom:200px}#log details.doc>summary{cursor:pointer;font:700 17px "Space Grotesk",sans-serif}
+.msg{scroll-margin-bottom:200px}.att{display:block;font-size:13px;opacity:.75}.btn.small{padding:6px 12px;font-size:13px}.doc .row{margin-top:10px}
+dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:22px;max-width:440px;margin:auto}dialog::backdrop{background:#000a}
+@media(max-width:820px){body.home{display:block}#side{display:none}body.menu #side{display:flex;position:fixed;z-index:5;width:260px;left:0}.top{display:flex;justify-content:space-between;align-items:center;padding:14px 18px}main{min-height:100vh}#hello{padding-top:5vh}}
+.logo{display:inline-flex;align-items:center;gap:8px}.mascot{display:block;margin:0 auto 10px;width:190px;height:190px}#hello{padding-top:3vh}@media(max-width:820px){.mascot{width:140px;height:140px}}
