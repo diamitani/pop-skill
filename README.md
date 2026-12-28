@@ -9,6 +9,12 @@ POP turns any raw ask into a complete, formatted, end-to-end project output pack
 
 ---
 
+## Use it on the web
+
+https://pop.skillco.work (planner, agent chat, downloads). MCP server: `https://pop.skillco.work/mcp`.
+
+Source: `web/`. Build with `python3 web/build.py`, deploy with `wrangler pages deploy`.
+
 ## Install as a plugin
 
 Claude Code:

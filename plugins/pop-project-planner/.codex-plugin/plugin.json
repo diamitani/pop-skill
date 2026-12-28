@@ -6,7 +6,7 @@
     "name": "Patrick Diamitani",
     "url": "https://github.com/diamitani"
   },
-  "homepage": "https://diamitani.github.io/pop-landing/",
+  "homepage": "https://pop.skillco.work",
   "repository": "https://github.com/diamitani/pop-skill",
   "license": "MIT",
   "keywords": [
@@ -27,10 +27,10 @@
       "Project planning",
       "Requirements and KPI drafting"
     ],
-    "websiteURL": "https://diamitani.github.io/pop-landing/",
+    "websiteURL": "https://pop.skillco.work",
     "supportURL": "https://github.com/diamitani/pop-skill/issues",
-    "privacyPolicyURL": "https://github.com/diamitani/pop-skill/blob/main/PRIVACY.md",
-    "termsOfServiceURL": "https://github.com/diamitani/pop-skill/blob/main/TERMS.md",
+    "privacyPolicyURL": "https://pop.skillco.work/privacy",
+    "termsOfServiceURL": "https://pop.skillco.work/terms",
     "defaultPrompt": [
       "POP: help me plan a new project",
       "Turn this idea into a build guide and KPIs",

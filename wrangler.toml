@@ -1,0 +1,10 @@
+name = "pop-skill"
+pages_build_output_dir = "web/dist"
+compatibility_date = "2026-12-01"
+
+[ai]
+binding = "AI"
+
+[[kv_namespaces]]
+binding = "POP_KV"
+id = "7c927af1c7ab4f39aa8620df593e4a03"

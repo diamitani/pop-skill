@@ -1,0 +1,26 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>POP planner and agent</title><meta name="description" content="Plan a project with POP: answer five questions and get an editable project package."><meta property="og:title" content="POP planner and agent"><meta property="og:description" content="Plan a project with POP: answer five questions and get an editable project package."><meta property="og:image" content="https://pop.skillco.work/icon.png">
+<link rel="icon" href="/icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="/style.css"></head><body><div class="wrap">
+<nav><a class="logo" href="/">POP</a><div class="links"><a href="/app">Planner</a><a href="/app#agent">Agent</a><a href="/download">Download</a><a class="btn" href="/app">Plan a project</a></div></nav>
+<div class="tabs"><button class="tab on" data-v="plan">Planner</button><button class="tab" data-v="agent">Agent chat</button><button class="tab" data-v="projects">My projects</button><button class="tab" data-v="settings">Settings</button></div>
+<div id="v-plan" class="two"><form class="card" id="intake">
+<label for="ask">What are you trying to build or get done?</label><textarea id="ask" rows="4" required placeholder="A booking page for my mobile detailing business"></textarea>
+<label for="q1">When this is done, what's true that isn't today?</label><textarea id="q1" rows="2"></textarea>
+<label for="q2">Walk through it running, start to finish</label><textarea id="q2" rows="2"></textarea>
+<label for="q3">Tools it needs, and what each does</label><textarea id="q3" rows="2"></textarea>
+<label for="q4">What do you already have?</label><textarea id="q4" rows="2"></textarea>
+<label for="q5">What don't you know yet?</label><textarea id="q5" rows="2"></textarea>
+<label>Documents</label><div id="picks"></div>
+<div class="row" style="margin-top:14px"><button class="btn" id="go">Write my package</button><button type="button" class="btn alt hidden" id="stop">Stop</button><button type="button" class="btn alt" id="new">New</button></div>
+<p class="err" id="err"></p><p class="mute">Only the answers are needed, and skipping them is fine. Don't include passwords or private data.</p></form>
+<div><div class="tabs" id="doctabs"></div><div class="card doc" id="doc"><p class="mute">Your documents appear here.</p></div>
+<textarea id="editor" rows="22" class="hidden"></textarea>
+<div class="row" style="margin-top:12px"><button class="btn alt" id="edit">Edit</button><button class="btn alt" id="redo">Rewrite this one</button><button class="btn alt" id="copy">Copy</button><button class="btn alt" id="dl">Download .md</button><button class="btn" id="zip">Download all (.zip)</button></div></div></div>
+<div id="v-agent" class="hidden" style="padding-bottom:40px"><div class="card"><div id="log"><div class="msg assistant">I'm POP. What are you trying to build or get done?</div></div>
+<form id="chat" class="row" style="margin-top:12px;flex-wrap:nowrap"><input id="say" autocomplete="off" placeholder="Type your answer"><button class="btn" id="send">Send</button></form><p class="err" id="chaterr"></p>
+<div class="row" style="margin-top:8px"><button class="btn alt" id="topack">Turn chat into package</button><button class="btn alt" id="clearchat">Clear chat</button></div></div></div>
+<div id="v-projects" class="hidden" style="padding-bottom:40px"><div id="list" class="grid"></div><div class="row" style="margin-top:14px"><button class="btn alt" id="export">Export backup</button><label class="btn alt" style="margin:0">Import backup<input type="file" id="import" accept=".json" class="hidden"></label></div></div>
+<div id="v-settings" class="hidden" style="padding-bottom:40px"><div class="card"><h3>Use your own model (optional)</h3><p class="mute">With an OpenRouter key, your browser sends requests straight to OpenRouter. The key is stored only in this browser and never sent to POP. OpenRouter bills you.</p>
+<label for="key">OpenRouter API key</label><input id="key" type="password" autocomplete="off" placeholder="sk-or-…"><label for="model">Model ID</label><input id="model" placeholder="anthropic/claude-sonnet-4.5">
+<div class="row" style="margin-top:12px"><button class="btn" id="save">Save</button><button class="btn alt" id="forget">Remove key</button><span class="mute" id="saved"></span></div></div></div>
+<footer><span>POP, the Project Output Planner. Built by Patrick Diamitani.</span><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="https://github.com/diamitani/pop-skill">GitHub</a></footer></div><script type="module" src="/app.js"></script></body></html>
