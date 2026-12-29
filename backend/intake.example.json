@@ -1,0 +1,78 @@
+{
+  "current_knowledge": [
+    "Existing docs, SOPs, prior builds"
+  ],
+  "end_users": [
+    {
+      "count": "100",
+      "technical_level": "low",
+      "type": "Independent artists"
+    }
+  ],
+  "features": [
+    {
+      "name": "Core flow",
+      "npao": "N",
+      "phase": "D2"
+    }
+  ],
+  "knowledge_gaps": [
+    "What must be researched before building"
+  ],
+  "kpis": [
+    {
+      "baseline": "0",
+      "cadence": "weekly",
+      "name": "Paying customers",
+      "source": "Stripe",
+      "target": "10"
+    }
+  ],
+  "manager": "",
+  "milestones": [
+    {
+      "date": "",
+      "name": "First working version",
+      "owner": "Your Name"
+    }
+  ],
+  "options": {
+    "asana_csv": true,
+    "overview": false,
+    "prd": false
+  },
+  "outcome": "What is true when this is done that is not true today",
+  "owner": "Your Name",
+  "persona": "patrick",
+  "pnl_owner": "Your Name",
+  "project_name": "Example Project",
+  "tasks": [
+    {
+      "done_when": "A stranger completes it unaided",
+      "npao": "N",
+      "phase": "D2",
+      "subtasks": [],
+      "title": "Build the core flow"
+    }
+  ],
+  "tech_stack": {
+    "data_resources": [],
+    "development": [],
+    "production": [
+      "Vercel",
+      "Supabase"
+    ]
+  },
+  "tools": [
+    {
+      "name": "Stripe",
+      "purpose": "checkout"
+    }
+  ],
+  "venture": {
+    "the_0": "",
+    "the_1": "",
+    "the_100": ""
+  },
+  "working_model": "Walk through it running, start to finish"
+}

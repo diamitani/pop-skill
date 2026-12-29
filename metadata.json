@@ -2,7 +2,7 @@
   "name": "pop",
   "full_name": "pop-skill",
   "category": "03-gtm-sales",
-  "description": "pop",
+  "description": "POP (Project Output Planner): turns a raw ask into a complete project artifact package; runnable backend at backend/pop.py",
   "source_file": "pop.md",
   "created": "2026-08-28T17:21:19.845574",
   "author": "diamitani",
@@ -25,5 +25,16 @@
     "{{HUBSPOT_PORTAL_ID}}": "HubSpot portal ID",
     "{{ADMIN_EMAIL}}": "Admin email address",
     "{{MEETINGS_URL}}": "Calendar meetings URL"
+  },
+  "backend": {
+    "entry": "backend/pop.py",
+    "commands": [
+      "validate",
+      "generate",
+      "flash",
+      "intake"
+    ],
+    "tests": "backend/test_pop.py",
+    "runtime": "python3 stdlib only"
   }
 }
