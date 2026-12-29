@@ -99,7 +99,7 @@ User Ask
    ↓
 5. GENERATE   → Produce 11 artifacts
    ↓
-6. HANDOFF    → Deliver + persist via ContextEngine
+6. HANDOFF    → Deliver + persist via backend/pop.py (CONTEXT.md + state.json)
 ```
 
 ### ROSTR Components
@@ -108,7 +108,7 @@ User Ask
 - **JTBD** — Jobs-to-be-Done methodology
 - **RAG DAL** — Retrieval-Augmented Generation with Dynamic Acquisition
 - **NPAO** — Navigate, Prioritize, Allocate, Orchestrate
-- **ContextEngine** — Persistent state management
+- **backend/pop.py** — Runnable backend: validate / generate / flash, persistent state via CONTEXT.md + state.json
 
 ---
 
@@ -269,7 +269,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 - JTBD (Jobs-to-be-Done)
 - RAG DAL (Dynamic Acquisition Layer)
 - NPAO (Navigate, Prioritize, Allocate, Orchestrate)
-- ContextEngine (Persistent state management)
+- backend/pop.py (validate / generate / flash; CONTEXT.md + state.json persistence)
 
 **Author:** Patrick Diamitani  
 **Organization:** Diamitani Industries  
